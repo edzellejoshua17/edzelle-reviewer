@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Review Show</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#14072e">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#14072e; --card:#2a1470; --card2:#3b1d94; --fg:#fff; --muted:#cdbdff; --accent:#ffd23f; --good:#22d466; --bad:#ff3d63; --disp:"Bungee","Impact","Arial Black",sans-serif; }
+  * { box-sizing:border-box; }
+  body { margin:0; color:var(--fg); font-family:"Fredoka",system-ui,-apple-system,Segoe UI,Roboto,sans-serif; min-height:100vh; display:flex; flex-direction:column; align-items:center; padding:24px 16px 48px; position:relative; overflow-x:hidden;
+    background:radial-gradient(ellipse at 50% -10%,#6a2cff 0%,#2a0f6b 40%,var(--bg) 75%) fixed; }
+  body::before { content:""; position:fixed; inset:-50%; z-index:-1; pointer-events:none; opacity:.18;
+    background:conic-gradient(from 0deg at 50% 30%,transparent 0 8%,#fff 10%,transparent 12% 33%,#ffd23f 35%,transparent 37% 58%,#fff 60%,transparent 62% 83%,#ff5bd8 85%,transparent 87%); animation:spin 30s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  h1 { font-family:var(--disp); font-weight:400; font-size:1.7rem; letter-spacing:.04em; text-transform:uppercase; margin:0 0 4px; text-align:center; color:var(--accent); text-shadow:0 3px 0 #b8430f,0 6px 0 #3b0d6b,0 0 24px rgba(255,210,63,.6); }
+  h1::before { content:"★ "; } h1::after { content:" ★"; }
+  .sub { color:var(--muted); font-size:.95rem; margin-bottom:24px; text-align:center; }
+  .wrap { width:100%; max-width:640px; }
+  .hidden { display:none !important; }
+
+  /* marquee bulbs */
+  @keyframes bulbs { 0%,49% { border-color:#ffd23f; } 50%,100% { border-color:#fff6c9; } }
+  .deck, .qbox, .face { border:5px dotted #ffd23f; animation:bulbs 1s steps(1) infinite; }
+
+  /* Home */
+  .grid { display:grid; gap:16px; }
+  .deck { background:linear-gradient(160deg,var(--card2),var(--card)); border-radius:18px; padding:18px; cursor:pointer; text-align:left; color:var(--fg); width:100%; font:inherit; box-shadow:0 6px 0 #0007,0 0 24px rgba(106,44,255,.5); transition:transform .12s; }
+  .deck:hover { transform:translateY(-3px) rotate(-.4deg); }
+  .deck h3 { margin:0 0 4px; font-family:var(--disp); font-weight:400; font-size:1.1rem; color:var(--accent); }
+  .deck .meta { color:var(--muted); font-size:.88rem; }
+  .mini { height:10px; background:#0006; border-radius:6px; margin-top:12px; overflow:hidden; border:2px solid #0008; }
+  .mini > div { height:100%; background:linear-gradient(90deg,#22d466,#b8ff5b); }
+  .search { width:100%; background:#0b0420; border:3px solid #ffd23f; border-radius:14px; padding:12px 14px; color:var(--fg); font-size:1rem; margin-bottom:14px; font-family:inherit; }
+  .search::placeholder { color:#8d78d6; }
+
+  /* Shared */
+  .top { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; gap:8px; }
+  .bar { height:14px; background:#0b0420; border:3px solid #ffd23f; border-radius:8px; overflow:hidden; margin-bottom:10px; }
+  .bar > div { height:100%; background:repeating-linear-gradient(45deg,#ffd23f 0 10px,#ff9f1c 10px 20px); width:0; transition:width .3s; }
+  .stats { display:flex; justify-content:space-between; font-family:var(--disp); color:var(--accent); background:#000; border:3px solid #444; border-radius:10px; padding:8px 14px; font-size:.85rem; margin-bottom:16px; text-shadow:0 0 8px rgba(255,210,63,.8); }
+  .row { display:flex; gap:10px; margin-top:16px; flex-wrap:wrap; justify-content:center; }
+  button.btn, a.btn { background:linear-gradient(#5b3bd6,#3d22a8); color:var(--fg); border:3px solid #9b83ff; border-radius:14px; padding:10px 18px; font-size:.98rem; font-weight:600; cursor:pointer; text-decoration:none; display:inline-block; font-family:inherit; box-shadow:0 5px 0 #1a0a52; transition:transform .08s,box-shadow .08s; }
+  button.btn:hover, a.btn:hover { filter:brightness(1.15); }
+  button.btn:active, a.btn:active { transform:translateY(4px); box-shadow:0 1px 0 #1a0a52; }
+  button.btn.on { background:linear-gradient(#ffe27a,#ffbe0b); color:#3a1a00; border-color:#fff3b0; box-shadow:0 5px 0 #a86a00; }
+  button.good { background:linear-gradient(#3df08a,#13a850); border-color:#b8ffd2; box-shadow:0 5px 0 #0b5e2d; }
+  button.bad { background:linear-gradient(#ff6b86,#d61f48); border-color:#ffc2cd; box-shadow:0 5px 0 #7d0f29; }
+  .tabs { margin:0 0 18px; }
+  .e { color:var(--muted); line-height:1.5; }
+  .center { text-align:center; }
+
+  /* Flashcards */
+  .scene { height:340px; perspective:1200px; cursor:pointer; }
+  .card { position:relative; width:100%; height:100%; transform-style:preserve-3d; transition:transform .5s; }
+  .card.flipped { transform:rotateY(180deg); }
+  .face { position:absolute; inset:0; backface-visibility:hidden; background:radial-gradient(circle at 50% 0%,var(--card2),var(--card)); border-radius:22px; padding:32px 28px; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; overflow:auto; box-shadow:0 8px 0 #0008,0 0 30px rgba(255,210,63,.25); }
+  .back { transform:rotateY(180deg); background:radial-gradient(circle at 50% 0%,#0f8a4a,#0a4d2c); }
+  .tag { position:absolute; top:14px; left:18px; font-family:var(--disp); font-size:.7rem; letter-spacing:.12em; color:#1a0a52; background:var(--accent); padding:3px 10px; border-radius:6px; text-transform:uppercase; }
+  .q { font-size:1.4rem; font-weight:600; line-height:1.4; }
+  .a { font-family:var(--disp); font-size:1.35rem; color:var(--accent); margin-bottom:12px; line-height:1.3; text-shadow:0 2px 0 #0006; }
+  .hint { color:var(--muted); font-size:.85rem; margin-top:12px; }
+  .done { text-align:center; margin-top:40px; }
+
+  /* Quiz */
+  .qbox { background:linear-gradient(160deg,var(--card2),var(--card)); border-radius:22px; padding:24px; box-shadow:0 8px 0 #0008; }
+  .qbox .q { margin-bottom:18px; }
+  .setlabel { font-family:var(--disp); font-size:.75rem; letter-spacing:.1em; text-transform:uppercase; color:var(--accent); margin:6px 0 0; }
+  .seg { margin-top:8px; margin-bottom:14px; justify-content:flex-start; }
+  .badge { display:inline-block; font-family:var(--disp); font-size:.7rem; letter-spacing:.08em; text-transform:uppercase; color:#1a0a52; background:var(--accent); border-radius:6px; padding:4px 10px; margin-bottom:12px; }
+  .proposed { background:#0b0420; border:2px solid #9b83ff; border-radius:12px; padding:12px 14px; margin-bottom:14px; line-height:1.4; }
+  .opt { display:block; width:100%; text-align:left; background:linear-gradient(#1b2fa8,#0f1c70); color:var(--fg); border:3px solid #ffd23f; border-radius:999px; padding:12px 22px; font-size:1.02rem; font-family:inherit; font-weight:500; line-height:1.4; cursor:pointer; margin-bottom:12px; box-shadow:0 4px 0 #060d3d; }
+  .opt:hover:not(:disabled) { filter:brightness(1.3); box-shadow:0 0 18px rgba(255,210,63,.7); }
+  .opt:disabled { cursor:default; color:var(--fg); }
+  .opt.right { background:linear-gradient(#3df08a,#13a850); border-color:#fff; animation:pop .5s; }
+  .opt.wrong { background:linear-gradient(#ff6b86,#d61f48); border-color:#fff; animation:shake .4s; }
+  @keyframes pop { 40% { transform:scale(1.04); } }
+  @keyframes shake { 20%,60% { transform:translateX(-8px); } 40%,80% { transform:translateX(8px); } }
+  .fb { margin-top:6px; padding:12px 14px; border-radius:12px; background:#0b0420; border:2px solid #9b83ff; line-height:1.5; }
+  .fb b { font-family:var(--disp); font-weight:400; font-size:1.2rem; }
+  .fb b.ok { color:var(--good); } .fb b.no { color:var(--bad); }
+  .final { font-family:var(--disp); font-size:2.8rem; color:var(--accent); text-shadow:0 4px 0 #b8430f,0 0 28px rgba(255,210,63,.7); margin:8px 0; }
+  #quizEnd h2, .done h2 { font-family:var(--disp); font-weight:400; color:var(--accent); }
+
+  .viewer { width:100%; height:75vh; border:4px solid #ffd23f; border-radius:12px; margin-top:16px; background:#fff; }
+  footer { margin-top:32px; color:var(--muted); font-size:.8rem; text-align:center; }
+  #tmrBar { background:linear-gradient(90deg,#22d466,#b8ff5b); transition:none; }
+  #tmrBar.low { background:linear-gradient(90deg,#ff3d63,#ff9f1c); }
+  #tmrWrap.low { animation:shake .3s infinite; }
+  #mute { position:fixed; top:10px; right:10px; z-index:5; padding:6px 12px; }
+  #fx { position:fixed; inset:0; pointer-events:none; z-index:9; }
+  @media (prefers-reduced-motion:reduce) { *, *::before { animation:none !important; transition:none !important; } }
+
+  /* Leaderboard */
+  body { padding-top:56px; }
+  #who { position:fixed; top:10px; left:10px; z-index:5; padding:6px 12px; max-width:55vw; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #modal { position:fixed; inset:0; z-index:20; background:#000b; display:flex; align-items:center; justify-content:center; padding:16px; }
+  #modal .qbox { width:100%; max-width:440px; max-height:85vh; overflow:auto; }
+  .mh { font-family:var(--disp); font-weight:400; color:var(--accent); margin:0 0 8px; }
+  .lbrow { display:grid; grid-template-columns:42px 1fr auto; gap:2px 8px; align-items:center; background:#0b0420; border:2px solid #9b83ff; border-radius:12px; padding:8px 12px; margin-bottom:8px; }
+  .lbrow.me { border-color:var(--accent); background:#2a1470; }
+  .lbn { font-family:var(--disp); color:var(--accent); font-size:1.1rem; }
+  .lbname { font-weight:600; overflow:hidden; text-overflow:ellipsis; }
+  .lbsc { font-family:var(--disp); font-size:.85rem; color:var(--good); }
+  .lbsub { grid-column:2/4; font-size:.78rem; color:var(--muted); }
+</style>
+</head>
+<body>
+<h1 id="title">Review Show</h1>
+<div class="sub" id="subtitle">Pick a Category!</div>
+
+<!-- HOME -->
+<div class="wrap" id="home">
+  <div class="row" style="margin:0 0 14px"><button class="btn" id="lbHomeBtn">🏆 Overall leaderboard</button></div>
+  <input class="search" id="search" placeholder="Search categories...">
+  <div class="grid" id="grid"></div>
+</div>
+
+<!-- STUDY -->
+<div class="wrap hidden" id="study">
+  <div class="top">
+    <button class="btn" id="back">← All reviewers</button>
+    <button class="btn" id="share">🔗 Copy link</button>
+  </div>
+  <div class="row tabs">
+    <button class="btn on" id="tabCards">🃏 Flashcards</button>
+    <button class="btn" id="tabQuiz">📝 Quiz</button>
+    <button class="btn" id="tabLb">🏆 Leaderboard</button>
+  </div>
+
+  <!-- Flashcards mode -->
+  <div id="fcPanel">
+    <div class="bar"><div id="bar"></div></div>
+    <div class="stats"><span id="pos"></span><span id="score"></span></div>
+    <div class="scene" id="scene">
+      <div class="card" id="card">
+        <div class="face"><div class="tag">Question</div><div class="q" id="q"></div><div class="hint">Click or press Space to flip</div></div>
+        <div class="face back"><div class="tag">Answer</div><div class="a" id="a"></div><div class="e" id="e"></div></div>
+      </div>
+    </div>
+    <div class="done hidden" id="done"><h2>Round complete! 🎉</h2><p class="e">Press "Only review again" to retry the ones you missed.</p></div>
+    <div class="row">
+      <button class="btn" id="prev">← Prev</button>
+      <button class="btn bad" id="bad">✗ Review again</button>
+      <button class="btn good" id="good">✓ Got it</button>
+      <button class="btn" id="next">Next →</button>
+    </div>
+    <div class="row">
+      <button class="btn" id="shuffle">Shuffle</button>
+      <button class="btn" id="onlyBad">Only review again</button>
+      <button class="btn" id="all">All cards</button>
+      <button class="btn" id="reset">Reset progress</button>
+    </div>
+  </div>
+
+  <!-- Quiz mode -->
+  <div id="quizPanel" class="hidden">
+
+    <!-- Setup -->
+    <div id="quizSetup">
+      <div class="qbox">
+        <div class="setlabel">Type of test</div>
+        <div class="row seg" id="typeSeg">
+          <button class="btn on" data-type="mc">Multiple choice</button>
+          <button class="btn" data-type="ident">Identification</button>
+          <button class="btn" data-type="tf">True or False</button>
+          <button class="btn" data-type="mixed">Mixed</button>
+        </div>
+        <div class="setlabel">Number of items</div>
+        <div class="row seg" id="countSeg">
+          <button class="btn" data-count="10">10</button>
+          <button class="btn" data-count="20">20</button>
+          <button class="btn on" data-count="all">All</button>
+        </div>
+        <div class="setlabel">Time per question</div>
+        <div class="row seg" id="timeSeg">
+          <button class="btn on" data-time="0">No timer</button>
+          <button class="btn" data-time="15">15s</button>
+          <button class="btn" data-time="30">30s</button>
+        </div>
+        <p class="e" id="setupInfo" style="font-size:.85rem"></p>
+        <div class="row"><button class="btn good" id="qzStart">Start quiz</button></div>
+      </div>
+    </div>
+
+    <!-- Question -->
+    <div id="quizBody" class="hidden">
+      <div class="bar"><div id="qzBar"></div></div>
+      <div class="stats"><span id="qzPos"></span><span id="qzScore"></span></div>
+      <div class="bar hidden" id="tmrWrap"><div id="tmrBar"></div></div>
+      <div class="qbox">
+        <div class="badge" id="qzType"></div>
+        <div class="q" id="qzQ"></div>
+        <div id="qzOpts"></div>
+        <div id="qzIdent" class="hidden">
+          <input class="search" id="qzInput" placeholder="Type your answer..." autocomplete="off" autocapitalize="off" spellcheck="false">
+          <div class="row" style="margin-top:0"><button class="btn good" id="qzCheck">Check</button></div>
+        </div>
+        <div class="fb hidden" id="qzFb"></div>
+      </div>
+      <div class="row">
+        <button class="btn hidden" id="qzOverride">Count as correct</button>
+        <button class="btn good hidden" id="qzNext">Next →</button>
+      </div>
+      <p class="e center" style="font-size:.8rem" id="qzTip"></p>
+    </div>
+
+    <!-- Results -->
+    <div id="quizEnd" class="hidden center">
+      <h2>Quiz finished!</h2>
+      <div class="final" id="qzFinal"></div>
+      <p class="e" id="qzMsg"></p>
+      <p class="e" id="qzLb"></p>
+      <div class="row">
+        <button class="btn good" id="qzRetry">Retry all</button>
+        <button class="btn bad hidden" id="qzRetryMissed">Retry missed only</button>
+        <button class="btn" id="qzChange">Change quiz type</button>
+        <button class="btn" id="qzBoard">🏆 Leaderboard</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Leaderboard -->
+  <div id="lbPanel" class="hidden"><div class="qbox">
+    <div class="setlabel">🏆 Top players · this reviewer</div>
+    <p class="e" id="lbNote" style="font-size:.85rem"></p>
+    <div id="lbList"></div>
+  </div></div>
+
+  <div class="row hidden" id="srcRow">
+    <button class="btn" id="srcToggle">📄 Show original PDF</button>
+    <a class="btn" id="srcOpen" target="_blank" rel="noopener">⬇ Open / download source</a>
+  </div>
+  <iframe id="viewer" class="viewer hidden" title="Original source"></iframe>
+</div>
+
+<footer>Progress is saved on your own device/browser.</footer>
+
+<!-- ============ DECKS: add a <script> here for every new reviewer ============ -->
+<script src="decks/investment-casting.js"></script>
+<script src="decks/non-metals.js"></script>
+<script src="decks/sand-casting.js"></script>
+<!-- <script src="decks/your-next-reviewer.js"></script> -->
+<!-- ========================================================================================== -->
+
+<script>
+const DECKS = (window.DECKS || []).map(d => ({...d, cards: d.cards.map((c,n)=>({id:n,q:c[0],a:c[1],e:c[2]||"",choices:c[3]||[],ident:c[4]||[]}))}));
+const $ = id => document.getElementById(id);
+const KEY = id => "reviewer-progress-" + id;
+let deckData = null, deck = [], i = 0, state = {}, mode = "cards";
+const shuffle = a => { for(let k=a.length-1;k>0;k--){ const j=Math.floor(Math.random()*(k+1)); [a[k],a[j]]=[a[j],a[k]]; } return a; };
+const saveState = () => localStorage.setItem(KEY(deckData.id), JSON.stringify(state));
+
+/* ---------- Home ---------- */
+function progressOf(d){
+  const s = JSON.parse(localStorage.getItem(KEY(d.id))||"{}");
+  return Object.values(s).filter(v=>v==="good").length;
+}
+function renderHome(){
+  const q = $("search").value.toLowerCase();
+  $("grid").innerHTML = "";
+  DECKS.filter(d => (d.title+" "+(d.subject||"")).toLowerCase().includes(q)).forEach(d=>{
+    const b = document.createElement("button");
+    b.className = "deck";
+    const pct = Math.round(progressOf(d)/d.cards.length*100);
+    b.innerHTML = `<h3></h3><div class="meta"></div><div class="mini"><div style="width:${pct}%"></div></div>`;
+    b.querySelector("h3").textContent = d.title;
+    b.querySelector(".meta").textContent = `${d.subject||""} ${d.subject?"· ":""}${d.cards.length} cards · ${pct}% got it${d.source?" · 📄 source":""}`;
+    b.onclick = () => { location.hash = d.id; };
+    $("grid").appendChild(b);
+  });
+  if(!$("grid").children.length) $("grid").innerHTML = '<p class="e">No categories found.</p>';
+}
+
+/* ---------- Routing ---------- */
+function openDeck(id){
+  deckData = DECKS.find(d=>d.id===id);
+  if(!deckData){ showHome(); return; }
+  state = JSON.parse(localStorage.getItem(KEY(id))||"{}");
+  deck = [...deckData.cards]; i = 0;
+  $("home").classList.add("hidden"); $("study").classList.remove("hidden");
+  $("title").textContent = deckData.title; $("subtitle").textContent = deckData.subject||"";
+  const s = deckData.source;
+  $("viewer").classList.add("hidden"); $("viewer").removeAttribute("src");
+  $("srcRow").classList.toggle("hidden", !s);
+  if(s){
+    $("srcOpen").href = s.file;
+    $("srcOpen").textContent = "⬇ " + (s.label || "Open / download source");
+    $("srcToggle").classList.toggle("hidden", !/\.pdf$/i.test(s.file));
+    $("srcToggle").textContent = "📄 Show original PDF";
+  }
+  setMode("cards");
+}
+function showHome(){
+  deckData = null;
+  $("study").classList.add("hidden"); $("home").classList.remove("hidden");
+  $("title").textContent = "Review Show"; $("subtitle").textContent = "Pick a Category!";
+  renderHome();
+}
+function route(){ const id = location.hash.slice(1); id ? openDeck(id) : showHome(); }
+
+function setMode(m){
+  mode = m;
+  $("fcPanel").classList.toggle("hidden", m!=="cards");
+  $("quizPanel").classList.toggle("hidden", m!=="quiz");
+  $("tabCards").classList.toggle("on", m==="cards");
+  $("tabQuiz").classList.toggle("on", m==="quiz");
+  if(m==="cards"){ state = JSON.parse(localStorage.getItem(KEY(deckData.id))||"{}"); renderCard(); }
+  else showSetup();
+}
+
+/* ---------- Flashcards ---------- */
+function renderCard(){
+  $("card").classList.remove("flipped");
+  const empty = !deck.length;
+  $("done").classList.toggle("hidden", !empty);
+  $("scene").classList.toggle("hidden", empty);
+  const total = deckData.cards.length;
+  const good = Object.values(state).filter(v=>v==="good").length;
+  const bad = Object.values(state).filter(v=>v==="bad").length;
+  $("score").textContent = `✓ ${good}  ✗ ${bad}  of ${total}`;
+  $("bar").style.width = (good/total*100)+"%";
+  if(empty){ $("pos").textContent = "Empty deck"; return; }
+  const c = deck[i];
+  $("q").textContent = c.q; $("a").textContent = c.a; $("e").textContent = c.e;
+  $("pos").textContent = `Card ${i+1} / ${deck.length}`;
+}
+const flip = () => $("card").classList.toggle("flipped");
+const go = d => { if(!deck.length) return; i=(i+d+deck.length)%deck.length; renderCard(); };
+const mark = v => { if(!deck.length) return; state[deck[i].id]=v; saveState(); go(1); };
+
+/* ---------- Quiz helpers ---------- */
+const TYPE_LABEL = { mc:"Multiple choice", tf:"True or False", ident:"Identification" };
+let cfg = { type:"mc", count:"all" };
+let qs = [], qi = 0, qscore = 0, answered = false, missed = [];
+
+const wordCount = s => s.trim().split(/\s+/).length;
+const identOk = c => c.ident.length > 0 || wordCount(c.a) <= 6;
+
+// For Identification: ignores capital letters, punctuation, and leading "a/an/the/about"
+const norm = s => s.toLowerCase()
+  .replace(/(\d),(?=\d)/g, "$1")
+  .replace(/[^a-z0-9.]+/g, " ")
+  .replace(/\.(?![0-9])/g, " ")
+  .replace(/\s+/g, " ").trim()
+  .replace(/^(about|around|approximately|a|an|the|to)\s+/, "");
+function lev(a,b){
+  const m=a.length, n=b.length;
+  let prev = Array.from({length:n+1}, (_,j)=>j);
+  for(let x=1;x<=m;x++){
+    const cur=[x];
+    for(let y=1;y<=n;y++) cur[y] = Math.min(prev[y]+1, cur[y-1]+1, prev[y-1]+(a[x-1]===b[y-1]?0:1));
+    prev = cur;
+  }
+  return prev[n];
+}
+function matches(input, c){
+  const u = norm(input);
+  if(!u) return false;
+  return [c.a, ...c.ident].map(norm).filter(Boolean).some(a => {
+    if(a === u) return true;
+    const tol = a.length > 10 ? 2 : a.length > 5 ? 1 : 0;   // small typos are accepted
+    return lev(a, u) <= tol;
+  });
+}
+function wrongPool(c){
+  const own = (c.choices||[]).filter(x => x !== c.a);
+  if(own.length >= 3) return own;
+  const extra = shuffle(deckData.cards.filter(x => x.id!==c.id && x.a!==c.a && !own.includes(x.a)).map(x=>x.a));
+  return own.concat(extra);
+}
+function pickType(c){
+  const t = ["mc","tf"]; if(identOk(c)) t.push("ident");
+  return t[Math.floor(Math.random()*t.length)];
+}
+
+/* ---------- Quiz setup ---------- */
+function updateSetupInfo(){
+  const total = deckData.cards.length, ok = deckData.cards.filter(identOk).length;
+  let msg = `${total} cards in this reviewer.`;
+  if(cfg.type==="ident") msg = `Identification: ${ok} of ${total} cards have a short, typeable answer. The rest are left out.`;
+  else if(cfg.type==="mixed") msg = `Mixed: random Multiple choice, True/False, and Identification (${ok} cards qualify for Identification).`;
+  else if(cfg.type==="tf") msg = `True or False: you get a question and a proposed answer, and decide if it is correct.`;
+  else msg = `Multiple choice: 4 choices per question.`;
+  $("setupInfo").textContent = msg;
+}
+function showSetup(){
+  $("quizSetup").classList.remove("hidden");
+  $("quizBody").classList.add("hidden"); $("quizEnd").classList.add("hidden");
+  updateSetupInfo();
+}
+function setSeg(segId, attr, val){
+  [...$(segId).children].forEach(b => b.classList.toggle("on", b.dataset[attr]===String(val)));
+}
+$("typeSeg").onclick = e => { const b=e.target.closest("button"); if(!b) return; cfg.type=b.dataset.type; setSeg("typeSeg","type",cfg.type); updateSetupInfo(); };
+$("countSeg").onclick = e => { const b=e.target.closest("button"); if(!b) return; cfg.count=b.dataset.count; setSeg("countSeg","count",cfg.count); };
+
+/* ---------- Quiz run ---------- */
+function startQuiz(cards, ignoreCount){
+  let pool = shuffle([...cards]);
+  if(cfg.type==="ident") pool = pool.filter(identOk);
+  if(!pool.length){ $("setupInfo").textContent = "No cards fit this type. Pick a different type."; return; }
+  if(!ignoreCount && cfg.count!=="all") pool = pool.slice(0, +cfg.count);
+  qs = pool.map(c => ({ c, type: cfg.type==="mixed" ? pickType(c) : cfg.type }));
+  qi = 0; qscore = 0; missed = [];
+  $("quizSetup").classList.add("hidden"); $("quizEnd").classList.add("hidden"); $("quizBody").classList.remove("hidden");
+  showQ();
+}
+function showQ(){
+  answered = false;
+  const it = qs[qi], c = it.c;
+  $("qzPos").textContent = `Question ${qi+1} / ${qs.length}`;
+  $("qzScore").textContent = `Score: ${qscore}`;
+  $("qzBar").style.width = (qi/qs.length*100)+"%";
+  $("qzType").textContent = TYPE_LABEL[it.type];
+  $("qzQ").textContent = c.q;
+  $("qzFb").classList.add("hidden"); $("qzNext").classList.add("hidden"); $("qzOverride").classList.add("hidden");
+  $("qzIdent").classList.add("hidden");
+  const box = $("qzOpts"); box.innerHTML = "";
+
+  if(it.type==="mc"){
+    const wrong = shuffle(wrongPool(c)).slice(0,3);
+    shuffle([c.a, ...wrong].map(t => ({t, ok:t===c.a}))).forEach((o,k)=>{
+      const b = document.createElement("button");
+      b.className = "opt"; b.textContent = `${"ABCD"[k]}. ${o.t}`; b.dataset.ok = o.ok?"1":"0";
+      b.onclick = () => pick(b); box.appendChild(b);
+    });
+    $("qzTip").textContent = "Tip: press 1–4 to choose, Enter for next.";
+  } else if(it.type==="tf"){
+    const isTrue = Math.random() < 0.5;
+    const shown = isTrue ? c.a : shuffle(wrongPool(c))[0];
+    const p = document.createElement("div"); p.className = "proposed";
+    p.textContent = "Proposed answer: " + shown; box.appendChild(p);
+    ["True","False"].forEach((lab,k)=>{
+      const b = document.createElement("button");
+      b.className = "opt"; b.textContent = lab; b.dataset.ok = ((lab==="True")===isTrue) ? "1":"0";
+      b.onclick = () => pick(b); box.appendChild(b);
+    });
+    $("qzTip").textContent = "Tip: press T or F (or 1 / 2), Enter for next.";
+  } else {
+    $("qzIdent").classList.remove("hidden");
+    $("qzInput").value = ""; $("qzInput").disabled = false; $("qzCheck").classList.remove("hidden");
+    $("qzInput").focus();
+    $("qzTip").textContent = "Tip: press Enter to check. Capital letters don't matter.";
+  }
+}
+function finish(ok){
+  answered = true;
+  const it = qs[qi], c = it.c; it.ok = ok;
+  if(ok) qscore++; else missed.push(c);
+  state[c.id] = ok ? "good" : "bad"; saveState();
+  $("qzScore").textContent = `Score: ${qscore}`;
+  const fb = $("qzFb"); fb.innerHTML = "";
+  const head = document.createElement("b"); head.id = "fbHead"; head.className = ok ? "ok" : "no";
+  head.textContent = ok ? "✓ Correct!" : "✗ Wrong.";
+  fb.appendChild(head);
+  const ans = document.createElement("div"); ans.textContent = "Correct answer: " + c.a; fb.appendChild(ans);
+  if(c.e){ const p = document.createElement("div"); p.className = "e"; p.textContent = c.e; fb.appendChild(p); }
+  fb.classList.remove("hidden");
+  $("qzNext").textContent = qi === qs.length-1 ? "See results" : "Next →";
+  $("qzNext").classList.remove("hidden");
+  if(it.type==="ident" && !ok) $("qzOverride").classList.remove("hidden");
+}
+function pick(b){
+  if(answered) return;
+  const ok = b.dataset.ok === "1";
+  [...$("qzOpts").querySelectorAll(".opt")].forEach(x => { x.disabled = true; if(x.dataset.ok==="1") x.classList.add("right"); });
+  if(!ok) b.classList.add("wrong");
+  finish(ok);
+}
+function checkIdent(){
+  if(answered) return;
+  const v = $("qzInput").value;
+  if(!norm(v)) return;
+  $("qzInput").disabled = true; $("qzCheck").classList.add("hidden");
+  finish(matches(v, qs[qi].c));
+}
+function override(){
+  const it = qs[qi];
+  if(!answered || it.ok) return;
+  it.ok = true; qscore++; missed = missed.filter(x => x !== it.c);
+  state[it.c.id] = "good"; saveState();
+  $("qzScore").textContent = `Score: ${qscore}`;
+  const h = $("fbHead"); h.className = "ok"; h.textContent = "✓ Counted as correct";
+  $("qzOverride").classList.add("hidden");
+}
+function nextQ(){ if(!answered) return; if(qi < qs.length-1){ qi++; showQ(); } else endQuiz(); }
+function endQuiz(){
+  $("quizBody").classList.add("hidden"); $("quizEnd").classList.remove("hidden");
+  const pct = Math.round(qscore/qs.length*100);
+  $("qzFinal").textContent = `${qscore} / ${qs.length} (${pct}%)`;
+  $("qzMsg").textContent = pct===100 ? "Perfect! 🎉" : pct>=75 ? "Nice! Just a little more review." : "Keep reviewing, you got this!";
+  $("qzRetryMissed").classList.toggle("hidden", !missed.length);
+}
+
+/* ---------- Events ---------- */
+$("scene").onclick = flip;
+$("next").onclick = ()=>go(1); $("prev").onclick = ()=>go(-1);
+$("good").onclick = ()=>mark("good"); $("bad").onclick = ()=>mark("bad");
+$("shuffle").onclick = ()=>{ shuffle(deck); i=0; renderCard(); };
+$("onlyBad").onclick = ()=>{ deck = deckData.cards.filter(c=>state[c.id]==="bad"); i=0; renderCard(); };
+$("all").onclick = ()=>{ deck = [...deckData.cards]; i=0; renderCard(); };
+$("reset").onclick = ()=>{ if(confirm("Delete all progress for this reviewer?")){ state={}; localStorage.removeItem(KEY(deckData.id)); deck=[...deckData.cards]; i=0; renderCard(); } };
+$("tabCards").onclick = ()=>setMode("cards");
+$("tabQuiz").onclick = ()=>setMode("quiz");
+$("qzStart").onclick = ()=>startQuiz(deckData.cards);
+$("qzNext").onclick = nextQ;
+$("qzCheck").onclick = checkIdent;
+$("qzOverride").onclick = override;
+$("qzRetry").onclick = ()=>startQuiz(deckData.cards);
+$("qzRetryMissed").onclick = ()=>startQuiz([...missed], true);
+$("qzChange").onclick = showSetup;
+$("qzInput").addEventListener("keydown", e=>{
+  if(e.key==="Enter"){ e.preventDefault(); answered ? nextQ() : checkIdent(); }
+});
+$("back").onclick = ()=>{ location.hash = ""; };
+$("share").onclick = async ()=>{
+  try { await navigator.clipboard.writeText(location.href); $("share").textContent = "✓ Copied!"; }
+  catch { prompt("Copy this link:", location.href); }
+  setTimeout(()=>$("share").textContent = "🔗 Copy link", 1500);
+};
+$("srcToggle").onclick = ()=>{
+  const v = $("viewer");
+  if(v.classList.contains("hidden")){ v.src = deckData.source.file; v.classList.remove("hidden"); $("srcToggle").textContent = "Hide original PDF"; }
+  else { v.classList.add("hidden"); $("srcToggle").textContent = "📄 Show original PDF"; }
+};
+$("search").oninput = renderHome;
+document.addEventListener("keydown", e=>{
+  if(!deckData || mode==="lb" || e.target.tagName==="INPUT") return;
+  if(mode==="cards"){
+    if(e.code==="Space"){ e.preventDefault(); flip(); }
+    else if(e.key==="ArrowRight") go(1);
+    else if(e.key==="ArrowLeft") go(-1);
+  } else if(!$("quizBody").classList.contains("hidden")){
+    const it = qs[qi], opts = $("qzOpts").querySelectorAll(".opt"), k = e.key.toLowerCase();
+    if(k==="enter") nextQ();
+    else if(it.type==="mc" && ["1","2","3","4"].includes(k)){ if(opts[+k-1]) opts[+k-1].click(); }
+    else if(it.type==="tf"){ if(k==="1"||k==="t") opts[0].click(); else if(k==="2"||k==="f") opts[1].click(); }
+  }
+});
+
+/* ---------- Game show effects: sounds + confetti + streak ---------- */
+const fxc = document.createElement("canvas"); fxc.id = "fx"; document.body.appendChild(fxc);
+const fxg = fxc.getContext("2d"); let bits = [], fxOn = false, streak = 0;
+function confetti(n=140){
+  fxc.width = innerWidth; fxc.height = innerHeight;
+  for(let k=0;k<n;k++) bits.push({x:innerWidth/2+(Math.random()-.5)*200,y:innerHeight*.55,vx:(Math.random()-.5)*14,vy:-Math.random()*14-4,r:Math.random()*6+3,c:`hsl(${Math.random()*360},90%,60%)`,a:1});
+  if(!fxOn){ fxOn = true; requestAnimationFrame(tick); }
+}
+function tick(){
+  fxg.clearRect(0,0,fxc.width,fxc.height);
+  bits.forEach(b=>{ b.x+=b.vx; b.y+=b.vy; b.vy+=.45; b.a-=.008; fxg.globalAlpha=Math.max(b.a,0); fxg.fillStyle=b.c; fxg.fillRect(b.x,b.y,b.r,b.r*1.6); });
+  bits = bits.filter(b=>b.a>0 && b.y<fxc.height+20);
+  if(bits.length) requestAnimationFrame(tick); else { fxOn = false; fxg.clearRect(0,0,fxc.width,fxc.height); }
+}
+let muted = localStorage.getItem("reviewer-muted")==="1", actx = null;
+function tone(f,t,d,type="square",v=.08){
+  if(muted) return;
+  try{
+    actx = actx || new (window.AudioContext||window.webkitAudioContext)();
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = type; o.frequency.value = f; g.gain.setValueAtTime(v, actx.currentTime+t); g.gain.exponentialRampToValueAtTime(.001, actx.currentTime+t+d);
+    o.connect(g); g.connect(actx.destination); o.start(actx.currentTime+t); o.stop(actx.currentTime+t+d);
+  }catch(e){}
+}
+const sfx = {
+  ding: () => { tone(880,0,.15); tone(1318,.12,.3,"triangle",.1); },
+  buzz: () => { tone(110,0,.45,"sawtooth",.12); tone(98,.05,.4,"sawtooth",.1); },
+  win:  () => [523,659,784,1047].forEach((f,k)=>tone(f,k*.12,.25,"triangle",.1))
+};
+const muteBtn = document.createElement("button"); muteBtn.id = "mute"; muteBtn.className = "btn";
+const paintMute = () => muteBtn.textContent = muted ? "🔇" : "🔊";
+muteBtn.onclick = () => { muted = !muted; localStorage.setItem("reviewer-muted", muted?"1":"0"); paintMute(); sfx.ding(); };
+paintMute(); document.body.appendChild(muteBtn);
+
+const _finish = finish;
+finish = function(ok){
+  stopTimer();
+  _finish(ok);
+  streak = ok ? streak+1 : 0;
+  if(ok){ sfx.ding(); confetti(streak>=3 ? 120 : 40); } else sfx.buzz();
+  $("qzScore").textContent = `Score: ${qscore}` + (streak>1 ? `  🔥 x${streak}` : "");
+};
+const _override = override;
+override = function(){ _override(); streak++; sfx.ding(); };
+$("qzOverride").onclick = override;   // rebind, since onclick kept the old function
+const _startQuiz = startQuiz;
+startQuiz = function(...a){ streak = 0; _startQuiz(...a); };
+const _endQuiz = endQuiz;
+endQuiz = function(){ _endQuiz(); if(qscore/qs.length >= .75){ sfx.win(); confetti(220); } };
+$("good").addEventListener("click", () => { sfx.ding(); confetti(30); });
+$("bad").addEventListener("click", () => sfx.buzz());
+
+/* ---------- Timer per question ---------- */
+cfg.time = 0;
+$("timeSeg").onclick = e => { const b = e.target.closest("button"); if(!b) return; cfg.time = +b.dataset.time; setSeg("timeSeg","time",cfg.time); };
+let tmr = null;
+function stopTimer(){ clearInterval(tmr); tmr = null; $("tmrWrap").classList.remove("low"); }
+function timeUp(){
+  if(answered) return;
+  if(qs[qi].type === "ident"){ $("qzInput").disabled = true; $("qzCheck").classList.add("hidden"); }
+  else [...$("qzOpts").querySelectorAll(".opt")].forEach(x => { x.disabled = true; if(x.dataset.ok==="1") x.classList.add("right"); });
+  finish(false);
+  $("fbHead").textContent = "⏰ Time's up!";
+}
+function startTimer(){
+  stopTimer();
+  const w = $("tmrWrap"); w.classList.toggle("hidden", !cfg.time);
+  if(!cfg.time) return;
+  const end = Date.now() + cfg.time*1000; let lastSec = 99;
+  tmr = setInterval(() => {
+    if(answered || $("quizBody").classList.contains("hidden")){ stopTimer(); return; }
+    const left = Math.max(0, end - Date.now()), pct = left/(cfg.time*1000)*100, sec = Math.ceil(left/1000);
+    $("tmrBar").style.width = pct + "%";
+    const low = sec <= 5; $("tmrBar").classList.toggle("low", low); w.classList.toggle("low", low);
+    if(low && sec !== lastSec && sec > 0){ tone(660, 0, .08, "square", .06); }
+    lastSec = sec;
+    if(left <= 0){ stopTimer(); timeUp(); }
+  }, 100);
+}
+const _showQ = showQ;
+showQ = function(){ _showQ(); startTimer(); };
+/* ---------- Leaderboard ---------- */
+// To share scores between everyone, paste your Firebase Realtime Database URL here
+// (e.g. "https://my-reviewer-default-rtdb.firebaseio.com"). Empty = scores stay on this device only.
+const LB_URL = "";
+const LB_LOCAL = "reviewer-scores";
+let player = (localStorage.getItem("reviewer-player")||"").trim();
+let lbOK = true;
+const cleanName = s => s.replace(/\s+/g," ").trim().slice(0,20);
+const pct = x => x.score/x.total;
+const cmpScore = (a,b) => pct(b)-pct(a) || b.total-a.total || a.ts-b.ts;
+function mk(tag, cls, text){ const e = document.createElement(tag); if(cls) e.className = cls; if(text!=null) e.textContent = text; return e; }
+
+async function lbAll(){
+  let rows = [];
+  if(LB_URL){
+    const r = await fetch(LB_URL.replace(/\/$/,"") + "/scores.json");
+    if(!r.ok) throw new Error("fetch failed");
+    const o = (await r.json()) || {};
+    Object.values(o).forEach(d => Object.values(d||{}).forEach(x => rows.push(x)));
+  } else rows = JSON.parse(localStorage.getItem(LB_LOCAL)||"[]");
+  return rows.filter(x => x && typeof x.name==="string" && typeof x.deck==="string" && Number.isFinite(x.score) && Number.isFinite(x.total) && x.total>0 && x.score>=0 && x.score<=x.total);
+}
+async function lbAdd(rec){
+  if(LB_URL){
+    const r = await fetch(LB_URL.replace(/\/$/,"") + "/scores/" + encodeURIComponent(rec.deck) + ".json", { method:"POST", body:JSON.stringify(rec) });
+    if(!r.ok) throw new Error("save failed");
+    return;
+  }
+  const a = JSON.parse(localStorage.getItem(LB_LOCAL)||"[]"); a.push(rec); localStorage.setItem(LB_LOCAL, JSON.stringify(a));
+}
+// best run per player, ranked
+function bestBy(rows){
+  const m = new Map();
+  rows.forEach(x => { const k = x.name.trim().toLowerCase(), p = m.get(k); if(!p || cmpScore(x,p) < 0) m.set(k, x); });
+  return [...m.values()].sort(cmpScore);
+}
+
+/* name prompt + player chip + modal */
+const modal = mk("div"); modal.id = "modal"; modal.className = "hidden";
+const mbox = mk("div","qbox"); modal.appendChild(mbox); document.body.appendChild(modal);
+const closeModal = () => modal.classList.add("hidden");
+const who = mk("button","btn"); who.id = "who"; who.onclick = () => askName(true); document.body.appendChild(who);
+const paintWho = () => who.textContent = player ? "👤 " + player + " ✎" : "👤 Set name";
+function askName(cancelable){
+  mbox.innerHTML = "";
+  mbox.append(mk("h2","mh","Who's playing? 🎤"), mk("p","e","Your name will show on the leaderboard."));
+  const inp = mk("input","search"); inp.placeholder = "Your name"; inp.maxLength = 20; inp.value = player; inp.autocomplete = "off";
+  const save = mk("button","btn good","Let's go!");
+  const go = () => { const n = cleanName(inp.value); if(!n){ inp.focus(); return; } player = n; localStorage.setItem("reviewer-player", n); paintWho(); closeModal(); };
+  save.onclick = go; inp.onkeydown = e => { if(e.key==="Enter") go(); };
+  const row = mk("div","row"); row.append(save);
+  if(cancelable && player){ const c = mk("button","btn","Cancel"); c.onclick = closeModal; row.append(c); }
+  mbox.append(inp, row); modal.classList.remove("hidden"); inp.focus();
+}
+
+/* rendering */
+function drawBoard(box, rows){
+  box.innerHTML = "";
+  if(!rows.length){ box.append(mk("p","e center","No scores yet. Be the first! 🏆")); return; }
+  const medals = ["🥇","🥈","🥉"];
+  rows.forEach((r,k) => {
+    const d = mk("div", "lbrow" + (player && r.name.toLowerCase()===player.toLowerCase() ? " me" : ""));
+    d.append(mk("span","lbn",medals[k]||String(k+1)), mk("span","lbname",r.name), mk("span","lbsc",r.main));
+    if(r.sub) d.append(mk("span","lbsub",r.sub));
+    box.append(d);
+  });
+}
+async function showBoard(){
+  const box = $("lbList"); box.textContent = "Loading…";
+  $("lbNote").textContent = LB_URL ? "" : "Offline mode: scores are only saved on this device.";
+  try{
+    const rows = bestBy((await lbAll()).filter(x => x.deck===deckData.id)).map(x => ({
+      name:x.name, main:`${x.score}/${x.total} · ${Math.round(pct(x)*100)}%`,
+      sub:(TYPE_LABEL[x.type]||"Mixed") + (x.time ? ` · ${x.time}s timer` : "")
+    }));
+    drawBoard(box, rows);
+  }catch(e){ box.textContent = "Couldn't load the leaderboard. Check your internet."; }
+}
+async function showOverall(){
+  mbox.innerHTML = "";
+  mbox.append(mk("h2","mh","🏆 Overall Leaderboard"), mk("p","e","Total correct answers, counting each player's best run per reviewer."));
+  const list = mk("div","", "Loading…"), row = mk("div","row"), c = mk("button","btn","Close"); c.onclick = closeModal; row.append(c);
+  mbox.append(list, row); modal.classList.remove("hidden");
+  try{
+    const all = await lbAll(), tot = new Map();
+    [...new Set(all.map(x => x.deck))].forEach(id => bestBy(all.filter(x => x.deck===id)).forEach(x => {
+      const k = x.name.toLowerCase(), t = tot.get(k) || {name:x.name, pts:0, n:0}; t.pts += x.score; t.n++; tot.set(k, t);
+    }));
+    drawBoard(list, [...tot.values()].sort((a,b) => b.pts-a.pts || b.n-a.n).map(t => ({ name:t.name, main:t.pts+" pts", sub:t.n+" reviewer"+(t.n>1?"s":"")+" played" })));
+  }catch(e){ list.textContent = "Couldn't load the leaderboard. Check your internet."; }
+}
+
+/* saving a score when a quiz ends */
+async function submitScore(){
+  const note = $("qzLb"); note.textContent = "";
+  if(!lbOK){ note.textContent = "Retry-missed runs aren't ranked."; return; }
+  if(qs.length < 5){ note.textContent = "Play at least 5 items to get on the leaderboard."; return; }
+  if(!player){ note.textContent = "Set your name (top left) to get ranked."; return; }
+  note.textContent = "Saving your score…";
+  const rec = { name:player, deck:deckData.id, score:qscore, total:qs.length, type:cfg.type, time:cfg.time, ts:Date.now() };
+  try{ await lbAdd(rec); }
+  catch(e){
+    const a = JSON.parse(localStorage.getItem(PEND)||"[]"); a.push(rec); localStorage.setItem(PEND, JSON.stringify(a));
+    note.textContent = "📴 You're offline. Your score is saved and will upload when you're back online."; return;
+  }
+  try{
+    const rows = bestBy((await lbAll()).filter(x => x.deck===deckData.id));
+    const k = rows.findIndex(x => x.name.toLowerCase()===player.toLowerCase());
+    note.textContent = `✅ Saved! You're #${k+1} of ${rows.length} on this leaderboard.`;
+  }catch(e){ note.textContent = "✅ Saved!"; }
+}
+const _sqLb = startQuiz;
+startQuiz = function(c, ignore){ lbOK = !ignore; _sqLb(c, ignore); };
+const _eqLb = endQuiz;
+endQuiz = function(){ _eqLb(); submitScore(); };
+
+/* leaderboard tab */
+const _smLb = setMode;
+setMode = function(m){
+  $("lbPanel").classList.toggle("hidden", m!=="lb");
+  $("tabLb").classList.toggle("on", m==="lb");
+  if(m==="lb"){
+    mode = "lb";
+    $("fcPanel").classList.add("hidden"); $("quizPanel").classList.add("hidden");
+    $("tabCards").classList.remove("on"); $("tabQuiz").classList.remove("on");
+    showBoard();
+  } else _smLb(m);
+};
+$("tabLb").onclick = () => setMode("lb");
+$("qzBoard").onclick = () => setMode("lb");
+$("lbHomeBtn").onclick = showOverall;
+paintWho(); if(!player) askName(false);
+
+/* ---------- Offline app (PWA) ---------- */
+const PEND = "reviewer-pending";
+async function flushPending(){
+  if(!LB_URL) return;
+  const a = JSON.parse(localStorage.getItem(PEND)||"[]"); if(!a.length) return;
+  const left = [];
+  for(const r of a){ try{ await lbAdd(r); }catch(e){ left.push(r); } }
+  localStorage.setItem(PEND, JSON.stringify(left));
+}
+window.addEventListener("online", flushPending); flushPending();
+if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
+  navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.ready).then(() => {
+    // while online, cache each reviewer's source file so it works offline too
+    DECKS.forEach(d => { if(d.source && d.source.file) fetch(d.source.file).catch(()=>{}); });
+  }).catch(()=>{});
+}
+
+window.addEventListener("hashchange", route);
+route();
+</script>
+</body>
+</html>
